@@ -1,0 +1,138 @@
+// =========================================
+// Prisma Schema — Sistem Booking Klinik/Puskesmas Mini
+// =========================================
+
+generator client {
+  provider = "prisma-client-js"
+  output   = "../lib/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// -----------------------------------------
+// AUTH — Admin / Petugas
+// -----------------------------------------
+
+enum Role {
+  ADMIN
+  PETUGAS
+}
+
+model User {
+  id           String   @id @default(cuid())
+  name         String
+  email        String   @unique
+  passwordHash String   @map("password_hash")
+  role         Role     @default(PETUGAS)
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+
+  @@map("users")
+}
+
+// -----------------------------------------
+// MASTER DATA — Poli & Dokter
+// -----------------------------------------
+
+model Poli {
+  id          String   @id @default(cuid())
+  nama        String   @unique
+  deskripsi   String?
+  isActive    Boolean  @default(true) @map("is_active")
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  dokter   Dokter[]
+  booking  Booking[]
+
+  @@map("poli")
+}
+
+model Dokter {
+  id        String   @id @default(cuid())
+  nama      String
+  gelar     String? // "dr." / "drg." dll, disimpan terpisah dari nama biar fleksibel ditampilkan
+  poliId    String   @map("poli_id")
+  isActive  Boolean  @default(true) @map("is_active")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  poli    Poli           @relation(fields: [poliId], references: [id], onDelete: Restrict)
+  jadwal  JadwalDokter[]
+  booking Booking[]
+
+  @@index([poliId])
+  @@map("dokter")
+}
+
+enum HariPraktik {
+  SENIN
+  SELASA
+  RABU
+  KAMIS
+  JUMAT
+  SABTU
+  MINGGU
+}
+
+model JadwalDokter {
+  id         String      @id @default(cuid())
+  dokterId   String      @map("dokter_id")
+  hari       HariPraktik
+  jamMulai   String      @map("jam_mulai") // format "HH:mm", contoh "08:00"
+  jamSelesai String      @map("jam_selesai") // format "HH:mm", contoh "14:00"
+  kuotaSlot  Int         @default(1) @map("kuota_slot") // maks pasien per slot 30 menit
+  createdAt  DateTime    @default(now()) @map("created_at")
+
+  dokter Dokter @relation(fields: [dokterId], references: [id], onDelete: Cascade)
+
+  @@unique([dokterId, hari]) // 1 dokter cuma punya 1 baris jadwal per hari
+  @@index([dokterId])
+  @@map("jadwal_dokter")
+}
+
+// -----------------------------------------
+// BOOKING
+// -----------------------------------------
+
+enum StatusBooking {
+  PENDING
+  DIKONFIRMASI
+  SELESAI
+  DIBATALKAN
+}
+
+model Booking {
+  id            String        @id @default(cuid())
+  kode          String        @unique // kode publik untuk cek status, contoh "BK-X7K2P9"
+
+  // Data pasien (input langsung, tanpa akun)
+  namaPasien    String        @map("nama_pasien")
+  tanggalLahir  DateTime      @map("tanggal_lahir")
+  noHp          String        @map("no_hp")
+  email         String
+  keluhan       String?
+
+  // Relasi booking
+  poliId        String        @map("poli_id")
+  dokterId      String        @map("dokter_id")
+  tanggalPeriksa DateTime     @map("tanggal_periksa") // tanggal saja (jam disimpan terpisah)
+  jamSlot       String        @map("jam_slot") // format "HH:mm", contoh "08:30"
+
+  status        StatusBooking @default(PENDING)
+  catatanAdmin  String?       @map("catatan_admin") // alasan batal, dll
+
+  createdAt     DateTime      @default(now()) @map("created_at")
+  updatedAt     DateTime      @updatedAt @map("updated_at")
+
+  poli   Poli   @relation(fields: [poliId], references: [id], onDelete: Restrict)
+  dokter Dokter @relation(fields: [dokterId], references: [id], onDelete: Restrict)
+
+  // Mencegah 2 booking exact sama (dokter+tanggal+jam) kalau kuota slot = 1
+  // Untuk kuota > 1, pengecekan dilakukan di application layer (lib/slot-calculator.ts)
+  @@index([dokterId, tanggalPeriksa])
+  @@index([kode])
+  @@map("booking")
+}
