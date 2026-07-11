@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import { LoginForm } from "./login-form";
 
 export default function LoginPage() {
@@ -12,7 +13,9 @@ export default function LoginPage() {
             Khusus admin & petugas klinik
           </p>
         </div>
-        <LoginForm />
+        <Suspense fallback={<div className="h-64" />}>
+          <LoginForm />
+        </Suspense>
 
         <div className="mt-4 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm">
           <p className="font-medium text-amber-900">Mode Demo Portofolio</p>
