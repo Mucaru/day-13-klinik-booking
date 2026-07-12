@@ -2,6 +2,8 @@ import { getActivePoli } from "@/features/booking/queries";
 import { StepPoli } from "@/features/booking/components/step-poli";
 import Link from "next/link";
 
+export const dynamic = "force-dynamic";
+
 export default async function HomePage() {
   const poliList = await getActivePoli();
 

@@ -4,6 +4,8 @@ import { getPoliById, getDokterByPoli } from "@/features/booking/queries";
 import { BookingWizard } from "@/features/booking/components/booking-wizard";
 import { getPoliIcon } from "@/features/booking/components/poli-icons";
 
+export const dynamic = "force-dynamic";
+
 export default async function BookingPoliPage({
   params,
 }: {

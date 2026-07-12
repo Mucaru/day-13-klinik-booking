@@ -6,6 +6,8 @@ import { getBookingByKode } from "@/features/booking/queries";
 import { Button } from "@/components/ui/button";
 import { StatusBadge } from "@/features/booking/components/status-badge";
 
+export const dynamic = "force-dynamic";
+
 export default async function KonfirmasiBookingPage({
   params,
 }: {
